@@ -14,17 +14,31 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unzip project source
+      - name: Check and unzip project source
         run: |
           set -o pipefail
+          echo "Repo root files:"
+          ls -la
           ZIP=app_project.zip
-          test -s "$ZIP" || { echo "Source ZIP missing: $ZIP"; ls -la; exit 1; }
-          unzip -q "$ZIP" -d .
-          test -f DhruvGamepad_source/gradlew || { echo "gradlew missing after unzip"; ls -la DhruvGamepad_source; exit 1; }
+          if [ ! -f "$ZIP" ]; then
+            echo "ERROR: $ZIP repo root mein nahi mili. Upar wali list dekhein."
+            exit 1
+          fi
+          echo "ZIP size (bytes): $(stat -c %s "$ZIP")"
+          if ! unzip -tq "$ZIP"; then
+            echo "ERROR: $ZIP valid ZIP nahi hai (corrupt ya adhoori upload)."
+            exit 1
+          fi
+          unzip -q -o "$ZIP" -d .
+          if [ ! -f DhruvGamepad_source/gradlew ]; then
+            echo "ERROR: ZIP ke andar DhruvGamepad_source/gradlew nahi mila. ZIP ke top entries:"
+            unzip -l "$ZIP" | head -20
+            exit 1
+          fi
           ls -la DhruvGamepad_source
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -53,6 +67,7 @@ jobs:
         working-directory: DhruvGamepad_source
         run: |
           set -o pipefail
+          chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee ../build-output.log
 
       - name: Verify APK output
