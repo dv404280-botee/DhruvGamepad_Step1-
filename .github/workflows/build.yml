@@ -12,11 +12,12 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Check and unzip project source
         run: |
           set -o pipefail
+          echo "Build started at $(date -u)" > "${GITHUB_WORKSPACE}/build-output.log"
           echo "Repo root files:"
           ls -la
           ZIP=app_project.zip
@@ -52,7 +53,7 @@ jobs:
           sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
       - name: Set up Gradle cache
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
         with:
           cache-read-only: false
 
@@ -68,7 +69,7 @@ jobs:
         run: |
           set -o pipefail
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee ../build-output.log
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee -a "${GITHUB_WORKSPACE}/build-output.log"
 
       - name: Verify APK output
         if: success()
@@ -83,7 +84,7 @@ jobs:
 
       - name: Upload build log (always)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: build-log
           path: build-output.log
@@ -91,7 +92,7 @@ jobs:
 
       - name: Upload debug APK
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: DhruvGamepad-debug-apk
           path: DhruvGamepad_source/app/build/outputs/apk/debug/app-debug.apk
