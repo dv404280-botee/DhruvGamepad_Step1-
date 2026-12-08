@@ -78,6 +78,18 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee -a "${GITHUB_WORKSPACE}/build-output.log"
 
+      - name: Show build errors (only when build failed)
+        if: failure()
+        run: |
+          LOG="${GITHUB_WORKSPACE}/build-output.log"
+          if [ ! -s "$LOG" ]; then echo "build-output.log khali hai"; exit 0; fi
+          grep -E "^e: |error:|What went wrong|Could not |Execution failed|FAILURE|Exception" "$LOG" | head -40 | while IFS= read -r line; do
+            clean=$(printf '%s' "$line" | tr -d '\r' | sed 's/%/%25/g')
+            echo "::error::$clean"
+          done
+          echo "---- last 80 lines of build log ----"
+          tail -80 "$LOG"
+
       - name: Verify APK output
         if: success()
         working-directory: DhruvGamepad_source
